@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document &amp; Compliance Portals | Pixel AI Solutions</title>
+  <meta name="description" content="Document and compliance portal interactive workflow demo by Pixel AI Solutions. Sample data only.">
+  <link rel="icon" href="/pixel-p.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="pxd pxd-brand">
+    <a href="https://pixelaisolutions.com"><img src="/pixel-p.svg" width="25" height="40" alt="">Pixel AI Solutions</a>
+    <a class="pxd-back" href="https://pixelaisolutions.com/services#compliance-portal-video">&larr; Back to services</a>
+  </header>
+
+  <main class="pxd">
+    <section class="pxd-hero">
+      <span class="pxd-badge">Mock demo &middot; sample data</span>
+      <h1>Every document request tracked: what is missing, who owns it, what expires next.</h1>
+      <p>Try a document and compliance portal. Upload as a client, then switch to the reviewer and the compliance admin. File checks, flags, versions, expiry dates, permissions, retention rules and an activity record all run on every action.</p>
+    </section>
+    <ol class="pxd-steps"><li>Choose your role</li><li>Upload, review, chase</li><li>See retention and the audit trail</li></ol>
+    <p class="pxd-sample-note">This demo runs on invented data (Harbor Compliance Partners and fictional clients) with a fixed sample date of 1 Dec 2026. File checks, document recognition and encryption are simulated: no file is stored, scanned or sent, and nothing leaves your browser. A live portal uses your checklists, your review steps, your retention rules and your brand.</p>
+
+    <div class="pxd-columns">
+      <aside class="pxd-panel" aria-labelledby="who-title">
+        <h2 id="who-title">1. Who are you?</h2>
+        <div class="pxd-roles" id="roles" role="group" aria-label="Viewing as"></div>
+        <p class="pxd-small" id="role-note"></p>
+        <h3>Your brand colour</h3>
+        <div class="pxd-swatches" id="swatches" role="group" aria-label="Portal brand colour"></div>
+        <h3>Guided walk-throughs</h3>
+        <div class="pxd-list" id="scenarios"></div>
+        <div class="pxd-actions"><button type="button" class="pxd-secondary" id="reset">Reset the demo</button></div>
+      </aside>
+
+      <section class="pxd-stage" aria-label="Document and compliance portal">
+        <div class="pxd-caption" id="caption" role="status" aria-live="polite" hidden></div>
+        <div class="cp" id="portal"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

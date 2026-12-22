@@ -1,4 +1,7 @@
 import { FIRM, TODAY, ROLES, TYPES, SCENARIOS, ALLOWED_EXT, MAX_MB, newPortal, view, visibleRequests, act, open, expiryBoard, retentionCheck, fmtDate, runStep } from './engine.js';
+import { aiStatus, aiCall } from './ai-client.js';
+import { checkedReading } from './ai-rules.js';
+import { readFileText } from './read-file.js';
 
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,6 +40,27 @@ function field(key, props) {
 function doAct(action, payload, after) {
   const r = act(S, role(), action, { requestId: sel, ...payload }); toast = { ok: r.ok, text: r.ok ? r.message : r.reason }; if (r.ok) after?.(); render(); return r;
 }
+let AI = { live: false }, readings = {};
+async function readDocument(it, file) {
+  if (!file) return; const k = (n) => `up:${it.id}:${n}`, state = S;
+  Object.assign(drafts, { [k('name')]: file.name.replace(/[\\/:*?"<>|]/g, '-').slice(-60), [k('size')]: (Math.max(file.size, 104858) / 1048576).toFixed(1), [k('issue')]: '', [k('expiry')]: '' });
+  readings[it.id] = { busy: true }; render();
+  let out = { note: AI.live ? 'The AI could not read this file. Fill the dates in yourself.' : 'AI is off, so fill the dates in yourself.' };
+  if (AI.live && /\.(pdf|docx)$/i.test(file.name)) {
+    try {
+      const text = (await readFileText(file)).slice(0, 6000); const r = await aiCall({ task: 'read', text, types: Object.entries(TYPES).map(([id, t]) => ({ id, label: t.label })) });
+      const x = checkedReading(r.result, text, Object.keys(TYPES)); out = { ...x, by: r.provider };
+      if (S === state) { drafts[k('issue')] = x.issue?.value || ''; drafts[k('expiry')] = x.expiry?.value || ''; }
+    } catch { /* keep the note */ }
+  } else if (AI.live) out = { note: 'The AI reads PDF and Word files. Fill the dates in yourself for images.' };
+  if (S === state) readings[it.id] = out; render();
+}
+function readingNote(it) {
+  const x = readings[it.id]; if (!x) return null;
+  if (x.busy) return h('p', { class: 'cp-hint wide', role: 'status' }, 'Reading the document…');
+  if (x.note) return h('p', { class: 'cp-hint wide' }, x.note);
+  return h('p', { class: 'cp-hint wide', role: 'status' }, `${x.by} read this as: ${x.type ? TYPES[x.type].label : 'unknown type'}. ${x.issue ? `Issue date from “${x.issue.evidence}”. ` : ''}${x.expiry ? `Expiry date from “${x.expiry.evidence}”. ` : ''}Check before uploading.`);
+}
 const chip = (cls, text) => h('span', { class: 'cp-chip ' + cls }, text);
 const STATUS = { missing: ['bad', 'Missing'], in_review: ['warn', 'In review'], accepted: ['ok', 'Accepted'], rejected: ['bad', 'Rejected'], expired: ['bad', 'Expired'] };
 const SUMMARY_CLS = { Complete: 'ok', 'In review': 'warn', 'Action needed': 'bad', Overdue: 'bad' };
@@ -57,6 +81,7 @@ function render() {
   if (!tabs.some(([k]) => k === tab)) tab = 'checklist';
   portal.replaceChildren(...[
     h('div', { class: 'cp-top' }, h('div', { class: 'cp-logo', 'aria-hidden': 'true' }, 'H'), h('div', { class: 'cp-brand' }, h('strong', null, FIRM), h('span', null, 'Document portal')),
+      h('span', { style: 'font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid currentColor' }, AI.live ? `AI on · ${AI.label}` : 'AI off · built-in rules'),
       h('div', { class: 'cp-user' }, r0.name, h('br'), `${r0.type === 'client' ? 'Client' : r0.type === 'admin' ? 'Compliance admin' : 'Reviewer'} · sample date ${fmtDate(TODAY)}`)),
     h('div', { class: 'cp-section' }, h('h2', null, 'Which file expires next?'),
       board.length ? h('div', { class: 'cp-board' }, board.map((b) => h('button', { type: 'button', class: 'cp-exp', onclick: () => { if (vis.some((v) => v.id === b.requestId)) { sel = b.requestId; tab = 'checklist'; toast = null; render(); } } },
@@ -131,23 +156,25 @@ function itemCard(r, it, r0, staff) {
 
 function uploadForm(it) {
   const k = (n) => `up:${it.id}:${n}`; const [name, size, issue, expiry] = sampleFor(it);
-  const fill = () => { drafts[k('name')] = name; drafts[k('size')] = size; drafts[k('issue')] = issue; drafts[k('expiry')] = expiry; render(); };
+  const fill = () => { delete readings[it.id]; drafts[k('name')] = name; drafts[k('size')] = size; drafts[k('issue')] = issue; drafts[k('expiry')] = expiry; render(); };
   const lab = (text, input) => h('div', null, h('label', null, text), input);
   return h('div', { class: 'cp-form' },
+    h('div', { class: 'wide' }, h('label', null, 'Choose a real PDF or Word file (read in your browser)'), h('input', { type: 'file', accept: '.pdf,.docx,.png,.jpg,.jpeg', 'aria-label': 'Choose a file', onchange: (e) => readDocument(it, e.target.files[0]) })),
+    readingNote(it),
     h('div', { class: 'wide' }, h('label', null, 'File name'), field(k('name'), { type: 'text', maxlength: 70, placeholder: `e.g. ${name}`, 'aria-label': 'File name' })),
     lab('Size (MB)', field(k('size'), { type: 'text', inputmode: 'decimal', placeholder: '1.2', 'aria-label': 'File size in MB' })),
     lab(`Issue date${it.needs.issueDate ? ' (needed)' : ''}`, field(k('issue'), { type: 'date', 'aria-label': 'Issue date' })),
     lab(`Expiry date${it.needs.expiryDate ? ' (needed)' : ''}`, field(k('expiry'), { type: 'date', 'aria-label': 'Expiry date' })),
     h('div', { class: 'wide cp-actions', style: 'margin:0' },
-      h('button', { type: 'button', class: 'cp-btn', onclick: () => doAct('upload', { itemId: it.id, name: drafts[k('name')], sizeMb: drafts[k('size')] || 1, issueDate: drafts[k('issue')], expiryDate: drafts[k('expiry')] }, () => { for (const n of ['name', 'size', 'issue', 'expiry']) delete drafts[k(n)]; upItem = null; }) }, 'Upload (sample)'),
+      h('button', { type: 'button', class: 'cp-btn', onclick: () => doAct('upload', { itemId: it.id, name: drafts[k('name')], sizeMb: drafts[k('size')] || 1, issueDate: drafts[k('issue')], expiryDate: drafts[k('expiry')], readType: readings[it.id]?.type }, () => { delete readings[it.id]; for (const n of ['name', 'size', 'issue', 'expiry']) delete drafts[k(n)]; upItem = null; }) }, 'Upload (sample)'),
       h('button', { type: 'button', class: 'cp-btn ghost', onclick: fill }, 'Use a sample file')),
-    h('p', { class: 'cp-hint wide', style: 'margin:0' }, 'Sample upload: no real file is sent. The portal checks the type, size and dates, recognises the document, and flags anything for the reviewer.'));
+    h('p', { class: 'cp-hint wide', style: 'margin:0' }, AI.live ? 'The file is not stored or uploaded; only its text is sent to the AI. The portal checks' : 'Sample upload: no real file is sent. The portal checks the type, size and dates, recognises the document, and flags anything for the reviewer.'));
 }
 
 // ---- guided walk-throughs: each step runs through the same rules as a click
 function stopWalk() { token++; $('caption').hidden = true; }
 async function walk(sc) {
-  token++; const my = token; S = newPortal(); drafts = {}; toast = null; upItem = rejecting = null; showVers = {}; filter = 'all';
+  token++; const my = token; S = newPortal(); readings = {}; drafts = {}; toast = null; upItem = rejecting = null; showVers = {}; filter = 'all';
   for (let i = 0; i < sc.steps.length; i++) {
     const st = sc.steps[i]; who = st.as; sel = st.select || sel; tab = st.tab || tab; toast = null; filter = 'all';
     const cap = $('caption'); cap.hidden = false; cap.replaceChildren(h('small', null, `${sc.title} · step ${i + 1} of ${sc.steps.length}`), st.caption);
@@ -158,5 +185,6 @@ async function walk(sc) {
   const cap = $('caption'); cap.replaceChildren(h('small', null, 'Walk-through finished'), 'Now try it yourself: upload a file, switch roles on the left, or open the retention tab as the admin.'); render();
 }
 
-$('reset').addEventListener('click', () => { stopWalk(); S = newPortal(); who = 'meridian'; sel = 'r1'; tab = 'checklist'; toast = null; upItem = rejecting = null; showVers = {}; drafts = {}; filter = 'all'; render(); });
+$('reset').addEventListener('click', () => { stopWalk(); S = newPortal(); who = 'meridian'; sel = 'r1'; tab = 'checklist'; toast = null; upItem = rejecting = null; showVers = {}; drafts = {}; filter = 'all'; readings = {}; render(); });
 render();
+aiStatus().then((s) => { AI = s; render(); });

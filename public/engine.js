@@ -148,7 +148,7 @@ export function act(s, role, action, p = {}) {
       if (expiry && !validDate(expiry)) return no('Expiry date must be a real date, as YYYY-MM-DD.');
       if (issue && daysUntil(issue) > 0) return no('The issue date cannot be in the future.');
       if (issue && expiry && toMs(expiry) <= toMs(issue)) return no('The expiry date must be after the issue date.');
-      const c = classify(name), flags = [];
+      const c = Object.hasOwn(TYPES, p.readType ?? '') ? { type: p.readType, why: 'read from the document text' } : classify(name), flags = [];
       if (c.type && c.type !== item.type) flags.push(`Looks like a ${lc(TYPES[c.type].label)}, but this item expects a ${lc(item.label)}`);
       if (!c.type) flags.push('Could not recognise the document type from the file name');
       if (item.needs.issueDate && !issue) flags.push('Missing issue date');

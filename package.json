@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Pixel AI Solutions: document and compliance portal interactive demo (static, sample data)",
   "scripts": {
-    "test": "node --test tests/engine.test.mjs",
+    "test": "node --test tests/engine.test.mjs tests/ai.test.mjs",
     "start": "node scripts/dev-server.mjs"
   }
 }

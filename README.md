@@ -47,13 +47,18 @@ No dependencies and no build step. The site is the `public/` folder; `vercel.jso
 | `tests/engine.test.mjs` | Checks file rules, flags, versions, review rules, status, expiry, access isolation, retention and every walk-through |
 | `scripts/dev-server.mjs` | Local preview server only |
 
-## AI setup (Gemini, with OpenRouter as fallback)
+## AI setup
 
-When a key is set, the AI reads a chosen PDF or Word file to suggest type and dates (quotes checked). Without one, the demo runs on its built-in rules.
+Providers are tried in this order: Claude on AWS Bedrock, then OpenRouter, then Google Gemini. With none configured, the demo runs on its built-in rules.
 
-Set these in Vercel (Project, Settings, Environment Variables), or in a git-ignored `.env.local` for `node scripts/dev-server.mjs`:
+Set these in Vercel (Project, Settings, Environment Variables), or in a git-ignored `.env.local` for `node scripts/dev-server.mjs` (run `npm install` first):
 
-- `GEMINI_API_KEY` (optional `GEMINI_MODEL`)
+- `AWS_BEARER_TOKEN_BEDROCK` (a Bedrock API key), or `BEDROCK_AWS_ACCESS_KEY_ID` and `BEDROCK_AWS_SECRET_ACCESS_KEY` (Vercel reserves the plain `AWS_` names)
+- optional: `BEDROCK_REGION` (default `us-east-1`), `BEDROCK_MODEL_ID` (default `global.anthropic.claude-opus-5-6`), `BEDROCK_EFFORT` (default `low`)
 - `OPENROUTER_API_KEY` (optional `OPENROUTER_MODEL`)
+- `GEMINI_API_KEY` (optional `GEMINI_MODEL`)
+
+In the AWS console, enable access to the model. Claude Opus 5.6 also needs Bedrock data retention turned on (30 days); if you need zero retention, set `BEDROCK_MODEL_ID=global.anthropic.claude-opus-5-5`.
 
 `AI_MOCK=1` runs with canned AI answers for testing. Redeploy after changing variables.
+

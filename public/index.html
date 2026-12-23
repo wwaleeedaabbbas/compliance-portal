@@ -7,6 +7,7 @@
   <meta name="description" content="Document and compliance portal interactive workflow demo by Pixel AI Solutions. Sample data only.">
   <link rel="icon" href="/pixel-p.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/theme.css">
 </head>
 <body>
   <header class="pxd pxd-brand">
@@ -21,7 +22,7 @@
       <p>Try a document and compliance portal. Upload as a client, then switch to the reviewer and the compliance admin. File checks, flags, versions, expiry dates, permissions, retention rules and an activity record all run on every action.</p>
     </section>
     <ol class="pxd-steps"><li>Choose your role</li><li>Upload, review, chase</li><li>See retention and the audit trail</li></ol>
-    <p class="pxd-sample-note">This demo runs on invented data (Harbor Compliance Partners and three fictional clients) with a fixed sample date of 1 Dec 2026. File checks, access and retention are fixed rules, and encryption is simulated. When AI is on (Gemini, with OpenRouter as fallback) it reads a PDF or Word file you choose and suggests the document type and dates, quoting where it found them; a reviewer still decides. The file is read in your browser and only its text is sent to the AI, so please use sample documents, not real ones.</p>
+    <p class="pxd-sample-note">This demo runs on invented data (Harbor Compliance Partners and three fictional clients) with a fixed sample date of 1 Dec 2026. File checks, access and retention are fixed rules, and encryption is simulated. When AI is on (Claude on AWS Bedrock, with OpenRouter and Google Gemini as fallbacks) it reads a PDF or Word file you choose and suggests the document type and dates, quoting where it found them; a reviewer still decides. The file is read in your browser and only its text is sent to the AI, so please use sample documents, not real ones.</p>
 
     <div class="pxd-columns">
       <aside class="pxd-panel" aria-labelledby="who-title">
@@ -37,10 +38,11 @@
 
       <section class="pxd-stage" aria-label="Document and compliance portal">
         <div class="pxd-caption" id="caption" role="status" aria-live="polite" hidden></div>
-        <div class="cp" id="portal"></div>
+        <div class="cp" id="portal" data-url="docs.harborcompliance.com/requests"></div>
       </section>
     </div>
   </main>
+  <script src="/shell.js" defer></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -134,7 +134,7 @@ function panel(r, r0, staff) {
 function itemCard(r, it, r0, staff) {
   const st = it.state, v = it.versions.at(-1); const [cls, text] = STATUS[st.status];
   const decide = staff && v && v.status === 'in_review'; const mine = !staff;
-  return h('div', { class: 'cp-item' },
+  return h('div', { class: 'cp-item', 'data-item': it.id },
     h('div', { class: 'cp-item-head' }, h('strong', null, it.label), chip(cls, text), st.expiry ? chip(st.expiry.state === 'expired' ? 'bad' : st.expiry.state === 'soon' ? 'warn' : 'plain', expiryText(st.expiry)) : null),
     v ? h('p', { class: 'cp-file' }, `${v.name} · version ${v.n} · ${v.sizeMb} MB · uploaded ${v.when}`, v.classified?.type ? ` · recognised as ${TYPES[v.classified.type].label}` : '') : h('p', { class: 'cp-file' }, `Nothing uploaded yet.${it.needs.expiryDate ? ' Needs an expiry date.' : ''}${it.needs.issueDate ? ' Needs an issue date.' : ''}`),
     v && v.flags.length ? h('ul', { class: 'cp-flags', 'aria-label': 'Flags for review' }, v.flags.map((f) => h('li', null, 'Flag: ' + f))) : null,
@@ -177,14 +177,18 @@ async function walk(sc) {
   token++; const my = token; S = newPortal(); readings = {}; drafts = {}; toast = null; upItem = rejecting = null; showVers = {}; filter = 'all';
   for (let i = 0; i < sc.steps.length; i++) {
     const st = sc.steps[i]; who = st.as; sel = st.select || sel; tab = st.tab || tab; toast = null; filter = 'all';
+    // the form the step uses is open and filled in, as it would be for a person
+    const p = st.payload || {}; drafts = {}; upItem = st.action === 'upload' ? p.itemId : null; rejecting = p.decision === 'reject' ? p.itemId : null;
+    if (upItem) Object.assign(drafts, { [`up:${upItem}:size`]: String(p.sizeMb), [`up:${upItem}:issue`]: p.issueDate || '', [`up:${upItem}:expiry`]: p.expiryDate || '' });
     const cap = $('caption'); cap.hidden = false; cap.replaceChildren(h('small', null, `${sc.title} · step ${i + 1} of ${sc.steps.length}`), st.caption);
-    render(); await wait(1500); if (my !== token) return;
-    const res = runStep(S, st); if (st.action || st.open) toast = { ok: res.ok, text: res.ok ? res.message : res.reason };
-    render(); await wait(2200); if (my !== token) return;
+    render(); await PXT.lead(st); if (my !== token) return;
+    const res = runStep(S, st); drafts = {}; upItem = rejecting = null; if (st.action || st.open) toast = { ok: res.ok, text: res.ok ? res.message : res.reason };
+    render(); await PXT.hold(); if (my !== token) return;
   }
-  const cap = $('caption'); cap.replaceChildren(h('small', null, 'Walk-through finished'), 'Now try it yourself: upload a file, switch roles on the left, or open the retention tab as the admin.'); render();
+  const cap = $('caption'); cap.replaceChildren(h('small', null, 'Walk-through finished'), 'Now try it yourself: upload a file, switch roles, or open the retention tab as the admin.'); render();
 }
 
 $('reset').addEventListener('click', () => { stopWalk(); S = newPortal(); who = 'meridian'; sel = 'r1'; tab = 'checklist'; toast = null; upItem = rejecting = null; showVers = {}; drafts = {}; filter = 'all'; readings = {}; render(); });
 render();
 aiStatus().then((s) => { AI = s; render(); });
+addEventListener('pxt:stop', stopWalk);

@@ -16,5 +16,5 @@ export default async function handler(req, res) {
   try {
     const out = await callLLM({ ...prompt, json: true, maxTokens: 900, temperature: 0.2, referer: `https://${req.headers.host}`, mock: () => task.mock(b) });
     return send(res, 200, { ok: true, provider: out.provider, result: parseJSON(out.text) });
-  } catch { return send(res, 502, { ok: false, reason: 'ai_unavailable', why: e.details }); }
+  } catch (e) { return send(res, 502, { ok: false, reason: 'ai_unavailable', why: e.details }); }
 }
